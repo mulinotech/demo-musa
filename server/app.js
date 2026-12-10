@@ -51,7 +51,18 @@ const app = express();
  * confirmação é olhar o `ipAddress` de um registro NOVO da trilha depois desta
  * mudança. Enquanto ela não vier, o limite de envios da captação pública fica
  * no valor conservador (ver o cabeçalho de `routes/leads-publico.js`). */
-app.set('trust proxy', 'loopback');
+/* ============================================== NA COOLIFY, O PROXY MUDA (12/2026)
+ *
+ * Em contêiner o proxy (Traefik) chega pela rede interna do Docker, não por
+ * 127.0.0.1. Só com `loopback`, `req.ip` volta a ser o do proxy para todo
+ * mundo: a trilha perde o endereço e o teto por minuto passa a ser UM só,
+ * dividido entre todos os visitantes. `TRUST_PROXY` aceita os nomes do Express
+ * (`loopback`, `uniquelocal`...) ou endereços, separados por vírgula. Número de
+ * saltos continua recusado, pelo motivo acima. */
+const PROXY_CONFIAVEL = String(process.env.TRUST_PROXY || '')
+  .split(',').map(function (s) { return s.trim(); })
+  .filter(function (s) { return s && !/^\d+$/.test(s); });
+app.set('trust proxy', PROXY_CONFIAVEL.length ? PROXY_CONFIAVEL : 'loopback');
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.ALLOWED_ORIGIN || 'https://demo-musa.mulinotech.com' }));

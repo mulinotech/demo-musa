@@ -5,11 +5,12 @@ RUN apt-get update -qq && apt-get install -y -qq curl ca-certificates tzdata >/d
  && curl -fsSL -o /usr/local/bin/supercronic https://github.com/aptible/supercronic/releases/download/v0.2.33/supercronic-linux-amd64 \
  && chmod +x /usr/local/bin/supercronic
 WORKDIR /app
-ENV NODE_ENV=production TZ=America/Sao_Paulo
+ENV NODE_ENV=production TZ=America/Sao_Paulo TRUST_PROXY="loopback,uniquelocal"
 COPY package*.json ./
-RUN npm ci --no-audit --no-fund
+# --include=dev: com NODE_ENV=production o npm pula vite/tailwind e o build do front nao roda.
+RUN npm ci --include=dev --no-audit --no-fund
 COPY . .
-RUN npm run build || echo "build falhou: usando dist existente"
+RUN npm run build
 RUN npm prune --omit=dev --no-audit --no-fund && chmod +x /app/entrypoint-cron.sh
 ENV PORT=3000
 EXPOSE 3000
